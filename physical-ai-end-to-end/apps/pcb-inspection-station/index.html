@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCB inspection station</title>
+<style>
+  :root{--ink:#1f2523;--soft:#5f6b67;--line:#e2e6e4;--bg:#f5f7f6;--card:#fff;--green:#07AA6B;--green-bg:#e8f8f0;--red:#c8361e;--red-bg:#fdeeea;--amber:#9a6a00;--dark:#1d2422;--mint:#6DF2B0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  header{background:var(--dark);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  header .eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:600}
+  header h1{margin:2px 0 0;font-size:22px;font-weight:700}
+  .dep{margin-left:auto;font-size:13px;color:#c9d1ce;text-align:right;line-height:1.5}
+  .dep b{color:#fff}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:7px;vertical-align:middle}
+  .dot.on{background:var(--mint)} .dot.off{background:#ff8a70}
+  main{max-width:1240px;margin:0 auto;padding:22px 28px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  h2{font-size:15px;margin:0 0 4px} .hint{font-size:13px;color:var(--soft);margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .thumb{position:relative;border:2px solid transparent;border-radius:10px;padding:0;background:#111;cursor:pointer;aspect-ratio:1;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb.sel{border-color:var(--ink)}
+  .thumb:focus-visible{outline:3px solid #3FA9F5;outline-offset:2px}
+  .badge{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;color:#fff}
+  .badge.good{background:var(--green)} .badge.defective{background:var(--red)}
+  .mark{position:absolute;right:6px;top:6px;font-size:11px;font-weight:700;padding:2px 6px;border-radius:10px;background:#fff;color:var(--ink)}
+  .row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  button.act{font:inherit;font-weight:600;font-size:14px;border-radius:8px;padding:10px 18px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff}
+  button.act.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  button.act:disabled{opacity:.5;cursor:default}
+  .tally{font-size:13px;color:var(--soft)}
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:560px){.stage{grid-template-columns:1fr}}
+  .view{background:#111;border-radius:10px;aspect-ratio:1;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#888;font-size:13px}
+  .view img{width:100%;height:100%;object-fit:contain}
+  .verdict{border-radius:10px;padding:16px;border:1px solid var(--line);background:var(--bg);min-height:120px}
+  .verdict.good{background:var(--green-bg);border-color:#b8e8d2} .verdict.defective{background:var(--red-bg);border-color:#f4c7bd}
+  .verdict .big{font-size:30px;font-weight:800;letter-spacing:.02em;margin:2px 0 2px}
+  .verdict.good .big{color:var(--green)} .verdict.defective .big{color:var(--red)}
+  .lbl{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:600}
+  .meter{position:relative;height:10px;border-radius:5px;background:#dfe4e2;margin:12px 0 6px}
+  .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ink)}
+  .meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--soft);left:50%}
+  .scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--soft)}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;margin:14px 0 0}
+  dt{color:var(--soft)} dd{margin:0;font-weight:600}
+  .ok{color:var(--green)} .bad{color:var(--red)}
+  .err{color:var(--red);font-size:13.5px;margin-top:10px}
+  footer{max-width:1240px;margin:0 auto;padding:0 28px 30px;font-size:12.5px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">Physical AI &middot; Automated optical inspection</div>
+    <h1>PCB inspection station</h1>
+  </div>
+  <div class="dep" id="dep"><span class="dot"></span>Looking for the inspector...</div>
+</header>
+<main>
+  <section class="card">
+    <h2>Boards waiting for inspection</h2>
+    <p class="hint">Boards from the held-out test set: the inspector never saw them in training. Pick one, or upload a photo of your own.</p>
+    <div class="grid" id="grid"></div>
+    <div class="row">
+      <button class="act ghost" id="all">Inspect all boards</button>
+      <button class="act ghost" id="pick">Upload a board photo</button>
+      <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+      <span class="tally" id="tally"></span>
+    </div>
+  </section>
+  <section class="card">
+    <h2 id="title">Select a board</h2>
+    <p class="hint" id="sub">The board is sent to the inspection endpoint. The answer comes back from the live model.</p>
+    <div class="stage">
+      <div class="view" id="view">No board selected</div>
+      <div>
+        <button class="act" id="go" disabled>Inspect board</button>
+        <div class="verdict" id="verdict" style="margin-top:14px">
+          <div class="lbl">Inspector's answer</div>
+          <div style="font-size:13.5px;color:var(--soft);margin-top:8px">Press Inspect board to ask the model.</div>
+        </div>
+        <div class="err" id="err"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Each inspection is one call to the deployed endpoint, made by this page's server with a platform token. Good or defective is decided at the threshold the model chose on validation data.</footer>
+<script>
+const base = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+const $ = id => document.getElementById(id);
+let samples = [], results = {}, current = null, upload = null, busy = false;
+
+function esc(s){return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function loadState(){
+  try{
+    const s = await (await fetch(base + 'api/state')).json();
+    samples = s.samples || [];
+    const d = s.deployment;
+    $('dep').innerHTML = d
+      ? '<span class="dot on"></span><b>' + esc(d.model || d.name) + '</b> is serving<br>' + esc(d.kind || 'inspector') + ' &middot; endpoint ' + esc(d.endpoint_name)
+      : '<span class="dot off"></span><b>No inspector is serving</b><br>Launch the PCB Inspection Endpoint app, then come back';
+    drawGrid();
+    if(!current && !upload && samples.length) select(samples[0].file);
+  }catch(e){ $('dep').innerHTML = '<span class="dot off"></span>Could not reach the page server'; }
+}
+
+function drawGrid(){
+  $('grid').innerHTML = samples.map((s, i) => {
+    const r = results[s.file];
+    return '<button class="thumb' + (current === s.file ? ' sel' : '') + '" data-f="' + esc(s.file) + '" aria-label="Board ' + (i + 1) + ', ' + esc(s.board) + '">'
+      + '<img src="' + base + 'sample/' + esc(s.file) + '" alt="">'
+      + (r && r.ok ? '<span class="badge ' + r.label + '">' + (r.label === 'good' ? 'GOOD' : 'DEFECT') + '</span><span class="mark ' + (r.correct ? 'ok' : 'bad') + '">' + (r.correct ? 'right' : 'wrong') + '</span>' : '')
+      + '</button>';
+  }).join('');
+  document.querySelectorAll('.thumb').forEach(b => b.onclick = () => select(b.dataset.f));
+  const done = samples.filter(s => results[s.file] && results[s.file].ok);
+  $('tally').textContent = done.length ? done.filter(s => results[s.file].correct).length + ' of ' + done.length + ' inspected boards called correctly' : '';
+}
+
+function select(file){
+  current = file; upload = null;
+  const i = samples.findIndex(s => s.file === file);
+  $('title').textContent = 'Board ' + (i + 1) + ' (' + samples[i].board + ')';
+  $('view').innerHTML = '<img src="' + base + 'sample/' + esc(file) + '" alt="Selected board">';
+  $('go').disabled = busy;
+  showResult(results[file]);
+  drawGrid();
+}
+
+function showResult(r){
+  const v = $('verdict'); $('err').textContent = '';
+  if(!r){ v.className = 'verdict'; v.innerHTML = '<div class="lbl">Inspector\'s answer</div><div style="font-size:13.5px;color:var(--soft);margin-top:8px">Press Inspect board to ask the model.</div>'; return; }
+  if(!r.ok){ v.className = 'verdict'; v.innerHTML = '<div class="lbl">Inspector\'s answer</div><div style="font-size:13.5px;color:var(--soft);margin-top:8px">No answer.</div>'; $('err').textContent = r.error || 'The inspection failed'; return; }
+  const sc = Number(r.score), th = Number(r.threshold) || 0.5;
+  const pct = Math.max(1, Math.min(100, Math.round(sc / (2 * th) * 100)));
+  if(r.heatmap){ $('view').innerHTML = '<img src="data:image/jpeg;base64,' + r.heatmap + '" alt="Where the board looks wrong">'; }
+  v.className = 'verdict ' + r.label;
+  v.innerHTML = '<div class="lbl">Inspector\'s answer</div><div class="big">' + (r.label === 'good' ? 'GOOD' : 'DEFECTIVE') + '</div>'
+    + '<div style="font-size:13.5px">Score <b>' + sc.toFixed(th < 0.1 ? 3 : 2) + '</b> against a threshold of <b>' + th.toFixed(th < 0.1 ? 3 : 2) + '</b></div>'
+    + '<div class="meter"><i style="width:' + pct + '%"></i><u></u></div>'
+    + '<div class="scale"><span>good</span><span>threshold</span><span>defective</span></div>'
+    + '<dl>'
+    + (r.truth ? '<dt>Actual board</dt><dd>' + (r.truth === 'good' ? 'Good' : 'Defective') + '</dd><dt>Inspector was</dt><dd class="' + (r.correct ? 'ok' : 'bad') + '">' + (r.correct ? 'Right' : (r.truth === 'defective' ? 'Wrong: a missed defect' : 'Wrong: a false alarm')) + '</dd>' : '')
+    + (r.heatmap ? '<dt>Picture</dt><dd>Heat map: brighter is more unusual</dd>' : '')
+    + '<dt>Model</dt><dd>' + esc(r.model || r.deployment) + '</dd><dt>Answered in</dt><dd>' + r.ms + ' ms</dd></dl>';
+}
+
+async function inspectOne(body, key){
+  const res = await fetch(base + 'api/inspect', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const r = await res.json();
+  if(key) results[key] = r;
+  return r;
+}
+
+async function run(fn){
+  if(busy) return; busy = true;
+  ['go','all','pick'].forEach(id => $(id).disabled = true);
+  try{ await fn(); } finally { busy = false; ['all','pick'].forEach(id => $(id).disabled = false); $('go').disabled = !(current || upload); drawGrid(); }
+}
+
+$('go').onclick = () => run(async () => {
+  $('go').textContent = 'Inspecting...';
+  try{
+    const r = upload ? await inspectOne({image: upload}) : await inspectOne({sample: current}, current);
+    showResult(r);
+  }catch(e){ showResult({ok:false, error:String(e)}); }
+  $('go').textContent = 'Inspect board';
+});
+
+$('all').onclick = () => run(async () => {
+  for(const s of samples){
+    select(s.file);
+    try{ showResult(await inspectOne({sample: s.file}, s.file)); }catch(e){ showResult({ok:false, error:String(e)}); break; }
+    drawGrid();
+  }
+});
+
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(f.size > 6 * 1024 * 1024){ $('err').textContent = 'That image is too large (6 MB at most)'; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    upload = reader.result; current = null;
+    $('title').textContent = 'Your board: ' + f.name;
+    $('view').innerHTML = '<img src="' + upload + '" alt="Uploaded board">';
+    $('go').disabled = busy; showResult(null); drawGrid();
+  };
+  reader.readAsDataURL(f); e.target.value = '';
+};
+
+loadState(); setInterval(loadState, 30000);
+</script>
+</body>
+</html>
