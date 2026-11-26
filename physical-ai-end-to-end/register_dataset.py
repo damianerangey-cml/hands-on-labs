@@ -48,6 +48,11 @@ def defect_boxes(mask_path, scale):
     return boxes
 
 
+# A published version never changes, so registering it twice would be a mistake.
+if HyperDataset.exists(dataset_name=DATASET, version_name=params["version"], project_name=PROJECT):
+    print("%s / %s is already registered. Nothing to do." % (DATASET, params["version"]), flush=True)
+    raise SystemExit(0)
+
 items = download_visa()
 if params["limit_per_board"]:
     kept, seen = [], {}

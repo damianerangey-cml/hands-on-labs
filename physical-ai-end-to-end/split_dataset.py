@@ -40,13 +40,16 @@ ranges = {
 counts = defaultdict(lambda: defaultdict(int))
 for split, (low, high) in ranges.items():
     # A dataview: this dataset version, filtered by a query on the metadata.
-    dataview = DataView(name=DATAVIEWS[split], auto_connect_with_task=False, project_name=PROJECT,
-                        description="The %s split of %s: bucket %d to %d"
-                                    % (split, params["version"], low, high))
-    dataview.add_query(project_id=dataset.project_id, dataset_id=dataset.dataset_id,
-                       version_id=dataset.version_id,
-                       frame_query="meta.bucket:[%d TO %d]" % (low, high))
-    dataview.store(project_name=PROJECT)
+    try:
+        dataview = DataView.get(dataview_name=DATAVIEWS[split])      # already saved: use it
+    except ValueError:
+        dataview = DataView(name=DATAVIEWS[split], auto_connect_with_task=False, project_name=PROJECT,
+                            description="The %s split of %s: bucket %d to %d"
+                                        % (split, params["version"], low, high))
+        dataview.add_query(project_id=dataset.project_id, dataset_id=dataset.dataset_id,
+                           version_id=dataset.version_id,
+                           frame_query="meta.bucket:[%d TO %d]" % (low, high))
+        dataview.store(project_name=PROJECT)
 
     # Check the split. Only metadata is read here; no image is downloaded.
     for entry in dataview.get_iterator():
