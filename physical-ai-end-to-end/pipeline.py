@@ -28,6 +28,9 @@ MODELS = {
     "anomaly": ("3 - Train anomaly detector", {}),
 }
 
+# Every step runs the newest code on this branch, not the commit of the run it is cloned from.
+CODE = {"script.branch": "physical-ai-end-to-end", "script.version_num": ""}
+
 pipe = PipelineController(project=PROJECT, name="PCB inspection: data in, model out",
                           version="1.0", add_pipeline_tags=True)
 pipe.add_parameter("max_false_alarm_rate", 0.02, "False alarms we can afford on good boards")
@@ -36,17 +39,17 @@ pipe.add_parameter("cpu_queue", "1XCPU")
 pipe.add_parameter("gpu_queue", "0.5XGPU")
 
 pipe.add_step(name="register", base_task_id=latest("1 - Register board images"),
-              execution_queue="${pipeline.cpu_queue}")
+              execution_queue="${pipeline.cpu_queue}", task_overrides=CODE)
 pipe.add_step(name="split", parents=["register"],
               base_task_id=latest("2 - Split into train, validation and test"),
-              execution_queue="${pipeline.cpu_queue}")
+              execution_queue="${pipeline.cpu_queue}", task_overrides=CODE)
 
 for key, (base, overrides) in MODELS.items():
     pipe.add_step(
         name="train_" + key, parents=["split"], base_task_id=latest(base),
         parameter_override=dict(overrides, **{
             "General/max_false_alarm_rate": "${pipeline.max_false_alarm_rate}"}),
-        execution_queue="${pipeline.gpu_queue}")
+        execution_queue="${pipeline.gpu_queue}", task_overrides=CODE)
     pipe.add_step(
         name="evaluate_" + key, parents=["train_" + key],
         base_task_id=latest("4 - Evaluate on the test set (ResNet-18)"),
@@ -55,7 +58,7 @@ for key, (base, overrides) in MODELS.items():
             "General/model_id": "${train_%s.models.output.-1.id}" % key,
             "General/target_catch_rate": "${pipeline.target_catch_rate}",
             "General/max_false_alarm_rate": "${pipeline.max_false_alarm_rate}"},
-        execution_queue="${pipeline.gpu_queue}")
+        execution_queue="${pipeline.gpu_queue}", task_overrides=CODE)
 
 # The controller is a small task of its own. It only orchestrates.
 pipe.start(queue="1XCPU")
