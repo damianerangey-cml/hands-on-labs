@@ -102,9 +102,7 @@ dataset = HyperDataset(project_name=PROJECT, dataset_name=DATASET,
                        description="Circuit-board images from the inspection camera (VisA)")
 # The image files are uploaded to this workspace's file store. The entries
 # then point at the uploaded copies, so any worker can read them.
-storage = task.output_uri
-if not storage:
-    raise SystemExit("this task has no output destination to upload the images to")
+storage = task.get_logger().get_default_upload_destination()
 errors = dataset.add_data_entries(entries, upload_local_files_destination=storage)
 failed = len(errors["upload"]) + len(errors["register"])
 if failed:
