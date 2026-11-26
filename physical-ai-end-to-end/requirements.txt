@@ -1,0 +1,9 @@
+clearml>=2.1.12
+torch==2.4.1
+torchvision==0.19.1
+transformers==4.46.3
+scikit-learn
+scipy
+pillow
+matplotlib
+numpy<2
