@@ -132,5 +132,6 @@ output.update_design(config_dict={
     "kind": "patchcore", "backbone": "wide_resnet50_2", "image_size": size,
     "threshold": threshold,
     "validation": {"roc_auc": auc, "average_precision": ap, **at_threshold}})
-output.update_weights(weights_filename=path, auto_delete_file=False)
+output.update_weights(weights_filename=path, auto_delete_file=False,
+                      upload_uri=logger.get_default_upload_destination())
 print("registered model inspector-patchcore (%s)" % output.id, flush=True)

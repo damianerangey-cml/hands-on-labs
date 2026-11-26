@@ -53,7 +53,7 @@ total_steps = steps_per_epoch * int(params["epochs"])
 optimizer = torch.optim.AdamW(model.parameters(), lr=float(params["learning_rate"]), weight_decay=0.01)
 schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=float(params["learning_rate"]),
                                                total_steps=total_steps, pct_start=0.1)
-scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
+scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
 
 # About one board in ten is defective. Drawn at random, a batch would be
 # nearly all good boards and the model would learn to say "good" every time.
@@ -173,5 +173,6 @@ output.update_design(config_dict={
     "validation": {"roc_auc": float(roc_auc_score(val_y, scores)),
                    "average_precision": float(average_precision_score(val_y, scores)),
                    **at_threshold}})
-output.update_weights(weights_filename=path, auto_delete_file=False)
+output.update_weights(weights_filename=path, auto_delete_file=False,
+                      upload_uri=logger.get_default_upload_destination())
 print("registered model %s (%s)" % (name, output.id), flush=True)
