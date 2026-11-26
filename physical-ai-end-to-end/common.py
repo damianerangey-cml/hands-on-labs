@@ -100,6 +100,8 @@ def read_dataview(name, size, limit=0):
     task = Task.current_task()
     if task:
         task.set_dataview(dataview)
+    # Download every image the dataview selects into the local cache, in parallel.
+    dataview.prefetch_local_sources(num_workers=16)
     images, labels, boards, uris = [], [], [], []
     for entry in dataview.get_iterator():
         sub = entry.sub_data_entries[0]
