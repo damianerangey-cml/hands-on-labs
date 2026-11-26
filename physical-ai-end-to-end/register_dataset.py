@@ -13,7 +13,7 @@ from clearml.hyperdatasets import DataEntryImage, DataSubEntryImage, HyperDatase
 from common import CACHE, DATASET, PROJECT, download_visa
 
 task = Task.init(project_name=PROJECT, task_name="1 - Register board images",
-                 task_type=Task.TaskTypes.data_processing)
+                 task_type=Task.TaskTypes.data_processing, output_uri=True)
 params = {"version": "v1-raw", "max_side": 768, "limit_per_board": 0}
 task.connect(params)
 
@@ -72,12 +72,12 @@ for n, item in enumerate(items):
     image = DataSubEntryImage(name="image", source=small, width=width, height=height)
     entry.add_sub_entries([image])
 
-    # A label for the whole image ...
-    image.add_annotation(frame_class=[item["label"]])
-    # ... and a box around each defect, so a person can see what is wrong.
+    # A box around each defect, labelled with the kind of defect, so a person
+    # reviewing the data can see what is wrong and where.
     if item["mask"]:
+        kind = item["defects"][0] if len(item["defects"]) == 1 else "defect"
         for box in defect_boxes(item["mask"], scale):
-            image.add_annotation(box2d_xywh=box, labels=["defect"])
+            image.add_annotation(box2d_xywh=box, labels=[kind])
     entries.append(entry)
     if (n + 1) % 500 == 0:
         print("prepared %d of %d images" % (n + 1, len(items)), flush=True)
