@@ -100,8 +100,12 @@ for n, item in enumerate(items):
 dataset = HyperDataset(project_name=PROJECT, dataset_name=DATASET,
                        version_name=params["version"],
                        description="Circuit-board images from the inspection camera (VisA)")
-errors = dataset.add_data_entries(
-    entries, upload_local_files_destination=task.get_output_destination() or None)
+# The image files are uploaded to this workspace's file store. The entries
+# then point at the uploaded copies, so any worker can read them.
+storage = task.output_uri
+if not storage:
+    raise SystemExit("this task has no output destination to upload the images to")
+errors = dataset.add_data_entries(entries, upload_local_files_destination=storage)
 failed = len(errors["upload"]) + len(errors["register"])
 if failed:
     raise SystemExit("%d entries failed to register: %s" % (failed, list(errors.items())[:3]))
