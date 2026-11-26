@@ -58,6 +58,19 @@ if params["limit_per_board"]:
             kept.append(it)
     items = kept
 
+# Give every image a stable number from 0 to 99, spread evenly within each
+# board type and label. Step 2 uses it to split the data without copying it.
+import random  # noqa: E402
+
+groups = {}
+for it in items:
+    groups.setdefault((it["board"], it["label"]), []).append(it)
+for key in sorted(groups):
+    members = sorted(groups[key], key=lambda it: it["path"])
+    random.Random(42).shuffle(members)
+    for rank, it in enumerate(members):
+        it["bucket"] = int(100 * rank / len(members))
+
 entries = []
 for n, item in enumerate(items):
     small, width, height, scale = shrink(item["path"], int(params["max_side"]))
@@ -67,6 +80,7 @@ for n, item in enumerate(items):
         "board": item["board"],
         "label": item["label"],
         "defects": item["defects"],
+        "bucket": item["bucket"],
         "source_file": "/".join(item["path"].replace("\\", "/").split("/")[-5:]),
     })
     image = DataSubEntryImage(name="image", source=small, width=width, height=height)
