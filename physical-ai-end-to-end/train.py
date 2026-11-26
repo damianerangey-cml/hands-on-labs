@@ -8,7 +8,6 @@ Everything below that starts with `task.` or `logger.` is the Klique SDK
 recording the run: its parameters, its metrics, its plots, its debug samples
 and the model it produced.
 """
-import io
 import os
 
 import numpy as np
@@ -20,7 +19,8 @@ from common import (CACHE, DATAVIEWS, PROJECT, build_model, defect_probability, 
                     rates, read_dataview, threshold_for_false_alarms)
 
 task = Task.init(project_name=PROJECT, task_name="3 - Train inspector",
-                 task_type=Task.TaskTypes.training, output_uri=True)
+                 task_type=Task.TaskTypes.training,
+                 auto_connect_frameworks={"pytorch": False})
 
 # Hyperparameters. `connect` records them, and lets them be changed from the
 # UI when the task is cloned: the code then runs with the new values.
@@ -160,10 +160,7 @@ package = {"kind": "classifier", "base_model": params["model"], "image_size": si
            "threshold": threshold, "state_dict": best["state"]}
 path = os.path.join(CACHE, "models", task.id, "inspector.pt")
 os.makedirs(os.path.dirname(path), exist_ok=True)
-buffer = io.BytesIO()
-torch.save(package, buffer)
-with open(path, "wb") as fh:
-    fh.write(buffer.getvalue())
+torch.save(package, path)
 
 name = "inspector-" + params["model"].split("/")[-1]
 output = OutputModel(task=task, name=name, framework="PyTorch", tags=["pcb-inspection", "classifier"])

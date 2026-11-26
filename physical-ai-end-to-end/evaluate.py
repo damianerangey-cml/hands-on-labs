@@ -15,7 +15,8 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 from common import BOARDS, DATAVIEWS, PROJECT, heat_overlay, load_scorer, rates, read_dataview
 
 task = Task.init(project_name=PROJECT, task_name="4 - Evaluate on the test set",
-                 task_type=Task.TaskTypes.testing)
+                 task_type=Task.TaskTypes.testing,
+                 auto_connect_frameworks={"pytorch": False})
 params = {"model_id": "", "target_catch_rate": 0.90, "max_false_alarm_rate": 0.02}
 task.connect(params)
 logger = task.get_logger()

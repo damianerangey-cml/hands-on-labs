@@ -11,8 +11,8 @@ from clearml import PipelineController
 from common import PROJECT
 
 MODELS = {
-    "resnet18": ("3 - Train inspector", {"General/model": "microsoft/resnet-18"}),
-    "convnextv2": ("3 - Train inspector", {"General/model": "facebook/convnextv2-tiny-22k-224"}),
+    "resnet18": ("3 - Train inspector (ResNet-18)", {"General/model": "microsoft/resnet-18"}),
+    "convnextv2": ("3 - Train inspector (ResNet-18)", {"General/model": "facebook/convnextv2-tiny-22k-224"}),
     "anomaly": ("3 - Train anomaly detector", {}),
 }
 

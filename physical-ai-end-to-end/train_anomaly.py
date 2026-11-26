@@ -11,7 +11,6 @@ and new kinds keep appearing. An anomaly detector needs only good boards:
 The method is PatchCore. Nothing is trained by gradient descent, and the
 result is a map of WHERE the board looks wrong, not only a yes or no.
 """
-import io
 import os
 
 import numpy as np
@@ -23,7 +22,8 @@ from common import (BOARDS, CACHE, DATAVIEWS, PROJECT, anomaly_maps, coreset, fe
                     heat_overlay, projection, rates, read_dataview, threshold_for_false_alarms)
 
 task = Task.init(project_name=PROJECT, task_name="3 - Train anomaly detector",
-                 task_type=Task.TaskTypes.training, output_uri=True)
+                 task_type=Task.TaskTypes.training,
+                 auto_connect_frameworks={"pytorch": False})
 params = {
     "image_size": 384,
     "feature_size": 256,
@@ -121,10 +121,7 @@ for kind, picks in groups.items():
 
 path = os.path.join(CACHE, "models", task.id, "anomaly-detector.pt")
 os.makedirs(os.path.dirname(path), exist_ok=True)
-buffer = io.BytesIO()
-torch.save(package, buffer)
-with open(path, "wb") as fh:
-    fh.write(buffer.getvalue())
+torch.save(package, path)
 
 output = OutputModel(task=task, name="inspector-patchcore", framework="PyTorch",
                      tags=["pcb-inspection", "anomaly-detector"])
