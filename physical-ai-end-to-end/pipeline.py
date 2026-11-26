@@ -21,7 +21,7 @@ pipe = PipelineController(project=PROJECT, name="PCB inspection: data in, model 
 pipe.add_parameter("max_false_alarm_rate", 0.02, "False alarms we can afford on good boards")
 pipe.add_parameter("target_catch_rate", 0.90, "Share of defective boards we need to catch")
 pipe.add_parameter("cpu_queue", "1XCPU")
-pipe.add_parameter("gpu_queue", "1XGPU")
+pipe.add_parameter("gpu_queue", "0.5XGPU")
 
 pipe.add_step(name="register", base_task_project=PROJECT, base_task_name="1 - Register board images",
               execution_queue="${pipeline.cpu_queue}")
@@ -37,7 +37,7 @@ for key, (base, overrides) in MODELS.items():
         execution_queue="${pipeline.gpu_queue}")
     pipe.add_step(
         name="evaluate_" + key, parents=["train_" + key], base_task_project=PROJECT,
-        base_task_name="4 - Evaluate on the test set",
+        base_task_name="4 - Evaluate on the test set (ResNet-18)",
         parameter_override={
             # The model the training step registered is handed to the evaluation step.
             "General/model_id": "${train_%s.models.output.-1.id}" % key,
